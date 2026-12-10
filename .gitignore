@@ -1,0 +1,13 @@
+/bin/
+/data/
+.scratch/
+.idea/
+
+ui/node_modules/
+# Built UI; keep the placeholder so `go build` works before `make ui`.
+web/dist/*
+!web/dist/.gitkeep
+/dist/
+
+# DragonGuard local state (cache, snapshots)
+/.dragon/

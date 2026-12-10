@@ -1,0 +1,164 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* next-themes puts .dark on <html>. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * komposer's palette, mapped onto shadcn's tokens. Light is paper and ink with
+ * the network rail in teal; dark is the same scheme at night, the rail and
+ * status colours lifted so they keep their contrast.
+ */
+:root {
+  --radius: 0.375rem;
+
+  --background: #eef1f4; /* paper */
+  --foreground: #1b2430; /* ink */
+  --card: #ffffff;
+  --card-foreground: #1b2430;
+  --popover: #ffffff;
+  --popover-foreground: #1b2430;
+  --primary: #1b2430;
+  --primary-foreground: #ffffff;
+  --secondary: #e3e8ee;
+  --secondary-foreground: #1b2430;
+  --muted: #e3e8ee;
+  --muted-foreground: #536071;
+  --accent: #e6edf2;
+  --accent-foreground: #1b2430;
+  --destructive: #b8432f;
+  --border: #d3d9e0;
+  --input: #c6cdd6;
+  --ring: #2f6f8f;
+
+  /* komposer's own */
+  --rail: #2f6f8f;
+  --running: #2e7d57;
+  --partial: #9a7114;
+  --idle: #8a94a3;
+  --warn-surface: #fbf5e6;
+  --danger-surface: #fbeeeb;
+  --console: #1b2430;
+  --console-foreground: #dde4ec;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1b2430;
+  --sidebar-primary: #1b2430;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eef1f4;
+  --sidebar-accent-foreground: #1b2430;
+  --sidebar-border: #d3d9e0;
+  --sidebar-ring: #2f6f8f;
+}
+
+.dark {
+  --background: #10161d;
+  --foreground: #e3e9f0;
+  --card: #171f29;
+  --card-foreground: #e3e9f0;
+  --popover: #171f29;
+  --popover-foreground: #e3e9f0;
+  --primary: #e3e9f0;
+  --primary-foreground: #10161d;
+  --secondary: #222c38;
+  --secondary-foreground: #e3e9f0;
+  --muted: #222c38;
+  --muted-foreground: #93a0b0;
+  --accent: #222c38;
+  --accent-foreground: #e3e9f0;
+  --destructive: #e06a55;
+  --border: #2a3543;
+  --input: #344150;
+  --ring: #5fa8c9;
+
+  --rail: #5fa8c9;
+  --running: #4fbf87;
+  --partial: #e0b04a;
+  --idle: #6b7686;
+  --warn-surface: #2b2414;
+  --danger-surface: #2e1a17;
+  --console: #0a0f14;
+  --console-foreground: #cfd8e2;
+  --sidebar: #171f29;
+  --sidebar-foreground: #e3e9f0;
+  --sidebar-primary: #e3e9f0;
+  --sidebar-primary-foreground: #10161d;
+  --sidebar-accent: #222c38;
+  --sidebar-accent-foreground: #e3e9f0;
+  --sidebar-border: #2a3543;
+  --sidebar-ring: #5fa8c9;
+}
+
+@theme inline {
+  --font-sans: "Public Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-rail: var(--rail);
+  --color-running: var(--running);
+  --color-partial: var(--partial);
+  --color-idle: var(--idle);
+  --color-warn-surface: var(--warn-surface);
+  --color-danger-surface: var(--danger-surface);
+  --color-console: var(--console);
+  --color-console-foreground: var(--console-foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  code {
+    @apply font-mono text-[0.88em];
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
