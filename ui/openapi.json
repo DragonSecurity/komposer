@@ -1,0 +1,2529 @@
+{
+  "components": {
+    "schemas": {
+      "ApplyRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "client": {
+            "description": "Address the apply came from",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deadline": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "finishedBy": {
+            "description": "Address that confirmed or rolled back; empty when automatic",
+            "type": "string"
+          },
+          "forced": {
+            "description": "Applied despite a lockout warning",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          },
+          "ruleset": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "confirmed",
+              "rolled_back",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "ruleset",
+          "client",
+          "forced",
+          "deadline",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "BackupConnectInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "create": {
+            "description": "Create the repository if it is missing",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "BackupCoverage": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "exports": {
+            "items": {
+              "$ref": "#/components/schemas/BackupExport"
+            },
+            "type": "array"
+          },
+          "skipped": {
+            "description": "Paths in the stack's folder that are not copied, because containers can write to them",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "stack": {
+            "type": "string"
+          },
+          "uncovered": {
+            "description": "Data in services that have no export",
+            "items": {
+              "$ref": "#/components/schemas/BackupUncovered"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "stack",
+          "exports",
+          "uncovered",
+          "skipped"
+        ],
+        "type": "object"
+      },
+      "BackupCoverageOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "stacks": {
+            "items": {
+              "$ref": "#/components/schemas/BackupCoverage"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "stacks"
+        ],
+        "type": "object"
+      },
+      "BackupExport": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "service"
+        ],
+        "type": "object"
+      },
+      "BackupRun": {
+        "additionalProperties": false,
+        "properties": {
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/BackupStep"
+            },
+            "type": "array"
+          },
+          "trigger": {
+            "enum": [
+              "schedule",
+              "manual"
+            ],
+            "type": "string"
+          },
+          "uploaded": {
+            "description": "What was exported reached the repository",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "trigger",
+          "status",
+          "uploaded",
+          "startedAt",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "BackupRunsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/BackupRun"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "runs"
+        ],
+        "type": "object"
+      },
+      "BackupSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "accessKeyId": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Back up every night",
+            "type": "boolean"
+          },
+          "keepDaily": {
+            "format": "int64",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "keepMonthly": {
+            "format": "int64",
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "keepWeekly": {
+            "format": "int64",
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "region": {
+            "maxLength": 50,
+            "type": "string"
+          },
+          "repository": {
+            "description": "s3:https://host/bucket/folder",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "time": {
+            "description": "HH:MM, in the host's time zone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "time",
+          "repository",
+          "region",
+          "accessKeyId",
+          "keepDaily",
+          "keepWeekly",
+          "keepMonthly"
+        ],
+        "type": "object"
+      },
+      "BackupSettingsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "accessKeyId": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Back up every night",
+            "type": "boolean"
+          },
+          "keepDaily": {
+            "format": "int64",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "keepMonthly": {
+            "format": "int64",
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "keepWeekly": {
+            "format": "int64",
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "password": {
+            "description": "Encrypts the backups. Leave out to keep the saved one",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "region": {
+            "maxLength": 50,
+            "type": "string"
+          },
+          "repository": {
+            "description": "s3:https://host/bucket/folder",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "secretAccessKey": {
+            "description": "Leave out to keep the saved one",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "time": {
+            "description": "HH:MM, in the host's time zone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "time",
+          "repository",
+          "region",
+          "accessKeyId",
+          "keepDaily",
+          "keepWeekly",
+          "keepMonthly"
+        ],
+        "type": "object"
+      },
+      "BackupState": {
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "description": "Where exports go on the host",
+            "type": "string"
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "hasSecretKey": {
+            "type": "boolean"
+          },
+          "lastSuccess": {
+            "description": "When a backup last fully worked",
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastUpload": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "next": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "overdue": {
+            "description": "Nightly backups are on, but none has fully worked for over 26 hours",
+            "type": "boolean"
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BackupSettings"
+          },
+          "timeZone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "settings",
+          "hasSecretKey",
+          "hasPassword",
+          "folder",
+          "timeZone",
+          "running",
+          "overdue"
+        ],
+        "type": "object"
+      },
+      "BackupStep": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "seconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "seconds"
+        ],
+        "type": "object"
+      },
+      "BackupUncovered": {
+        "additionalProperties": false,
+        "properties": {
+          "service": {
+            "type": "string"
+          },
+          "source": {
+            "description": "Volume name or host path",
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "source",
+          "target"
+        ],
+        "type": "object"
+      },
+      "Connection": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "description": "missing: the bucket answers, but there is no repository in it yet",
+            "enum": [
+              "ready",
+              "missing"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "Container": {
+        "additionalProperties": false,
+        "properties": {
+          "health": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "publishers": {
+            "items": {
+              "$ref": "#/components/schemas/Publisher"
+            },
+            "type": "array"
+          },
+          "service": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "service",
+          "image",
+          "state",
+          "status",
+          "health",
+          "publishers"
+        ],
+        "type": "object"
+      },
+      "ContainersOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "containers": {
+            "items": {
+              "$ref": "#/components/schemas/Container"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "containers"
+        ],
+        "type": "object"
+      },
+      "CreateFolderInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "owner": {
+            "description": "uid:gid; needs root",
+            "pattern": "^[0-9]{1,10}:[0-9]{1,10}$",
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "CreateStackInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "compose": {
+            "description": "Contents of compose.yaml",
+            "maxLength": 1048576,
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "env": {
+            "description": "Contents of .env",
+            "maxLength": 1048576,
+            "type": "string"
+          },
+          "name": {
+            "description": "Lowercase letters, digits and dashes",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "compose"
+        ],
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "location": {
+            "description": "Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'",
+            "type": "string"
+          },
+          "message": {
+            "description": "Error message text",
+            "type": "string"
+          },
+          "value": {
+            "description": "The value at the given location"
+          }
+        },
+        "type": "object"
+      },
+      "ErrorModel": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "description": "A human-readable explanation specific to this occurrence of the problem.",
+            "examples": [
+              "Property foo is required but is missing."
+            ],
+            "type": "string"
+          },
+          "errors": {
+            "description": "Optional list of individual error details",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "description": "A URI reference that identifies the specific occurrence of the problem.",
+            "examples": [
+              "https://example.com/error-log/abc123"
+            ],
+            "format": "uri",
+            "type": "string"
+          },
+          "status": {
+            "description": "HTTP status code",
+            "examples": [
+              400
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "description": "A short, human-readable summary of the problem type. This value should not change between occurrences of the error.",
+            "examples": [
+              "Bad Request"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "default": "about:blank",
+            "description": "A URI reference to human-readable documentation for the error.",
+            "examples": [
+              "https://example.com/errors/example"
+            ],
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FileEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "file",
+              "folder",
+              "link",
+              "other"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "description": "Octal permissions",
+            "type": "string"
+          },
+          "modified": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "owner": {
+            "description": "uid:gid",
+            "type": "string"
+          },
+          "path": {
+            "description": "Relative to the stack's folder",
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "kind",
+          "size",
+          "mode",
+          "owner",
+          "modified"
+        ],
+        "type": "object"
+      },
+      "FileOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "file": {
+            "$ref": "#/components/schemas/FileEntry"
+          }
+        },
+        "required": [
+          "file",
+          "content"
+        ],
+        "type": "object"
+      },
+      "Finding": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "block",
+              "warn"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "severity",
+          "message"
+        ],
+        "type": "object"
+      },
+      "FirewallApplyInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "force": {
+            "description": "Apply even though the lockout guard found a blocking problem",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "FirewallHistoryOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "applies": {
+            "items": {
+              "$ref": "#/components/schemas/ApplyRecord"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "applies"
+        ],
+        "type": "object"
+      },
+      "FirewallLiveOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "ruleset": {
+            "description": "komposer's table as loaded in the kernel; empty if absent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ruleset"
+        ],
+        "type": "object"
+      },
+      "ListFilesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileEntry"
+            },
+            "type": "array"
+          },
+          "truncated": {
+            "description": "There are more files than listed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "files",
+          "truncated"
+        ],
+        "type": "object"
+      },
+      "ListOperationsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/Operation"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "operations"
+        ],
+        "type": "object"
+      },
+      "ListStacksOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "dockerError": {
+            "description": "Set when live status could not be read from docker",
+            "type": "string"
+          },
+          "stacks": {
+            "items": {
+              "$ref": "#/components/schemas/StackSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "stacks"
+        ],
+        "type": "object"
+      },
+      "LogsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "logs": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "logs"
+        ],
+        "type": "object"
+      },
+      "Operation": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "up",
+              "down",
+              "pull",
+              "restart"
+            ],
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "output": {
+            "type": "string"
+          },
+          "stack": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "stack",
+          "action",
+          "status",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "Policy": {
+        "additionalProperties": false,
+        "properties": {
+          "allowPing": {
+            "description": "Answer ICMP echo (ping), rate-limited",
+            "type": "boolean"
+          },
+          "confirmSeconds": {
+            "description": "How long you have to confirm an apply before it is rolled back",
+            "format": "int64",
+            "maximum": 600,
+            "minimum": 15,
+            "type": "integer"
+          },
+          "defaultPolicy": {
+            "description": "What happens to inbound traffic no rule matches",
+            "enum": [
+              "accept",
+              "drop"
+            ],
+            "type": "string"
+          },
+          "enabled": {
+            "description": "When false, applying removes komposer's table and leaves the host firewall as it was",
+            "type": "boolean"
+          },
+          "filterPublished": {
+            "description": "Also apply the rules to container ports published by Docker, which otherwise bypass the host's input rules",
+            "type": "boolean"
+          },
+          "rules": {
+            "description": "Evaluated top to bottom; the first match wins",
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "maxItems": 256,
+            "type": "array"
+          },
+          "sshPort": {
+            "description": "Checked before every apply so a rule set cannot lock you out",
+            "format": "int64",
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "defaultPolicy",
+          "filterPublished",
+          "allowPing",
+          "sshPort",
+          "confirmSeconds",
+          "rules"
+        ],
+        "type": "object"
+      },
+      "Preview": {
+        "additionalProperties": false,
+        "properties": {
+          "changed": {
+            "description": "Differs from what is currently applied",
+            "type": "boolean"
+          },
+          "checkError": {
+            "description": "nft -c rejected the ruleset, or nft is unavailable",
+            "type": "string"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "type": "array"
+          },
+          "ruleset": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ruleset",
+          "findings",
+          "changed"
+        ],
+        "type": "object"
+      },
+      "Publisher": {
+        "additionalProperties": false,
+        "properties": {
+          "protocol": {
+            "type": "string"
+          },
+          "publishedPort": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "targetPort": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "targetPort",
+          "publishedPort",
+          "protocol"
+        ],
+        "type": "object"
+      },
+      "Rule": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "accept",
+              "drop"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9 _.,:/()+-]{0,64}$",
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "portFrom": {
+            "format": "int64",
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "portTo": {
+            "description": "End of a port range; 0 or equal to portFrom for a single port",
+            "format": "int64",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "protocol": {
+            "enum": [
+              "tcp",
+              "udp",
+              "both"
+            ],
+            "type": "string"
+          },
+          "sources": {
+            "description": "Addresses or CIDR prefixes, IPv4 or IPv6; empty matches any source",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          }
+        },
+        "required": [
+          "description",
+          "protocol",
+          "portFrom",
+          "sources",
+          "action",
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "StackDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "compose": {
+            "description": "Contents of compose.yaml",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "env": {
+            "description": "Contents of .env",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "project": {
+            "description": "The docker compose project name",
+            "type": "string"
+          },
+          "root": {
+            "description": "Whether this is the root stack, which owns the shared network",
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "compose",
+          "env",
+          "name",
+          "description",
+          "root",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "StackSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "root": {
+            "description": "Whether this is the root stack, which owns the shared network",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "docker compose status, e.g. running(2); empty when the stack has no containers",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "name",
+          "description",
+          "root",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "State": {
+        "additionalProperties": false,
+        "properties": {
+          "applied": {
+            "$ref": "#/components/schemas/ApplyRecord",
+            "description": "The last confirmed apply"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "otherTables": {
+            "description": "nftables tables komposer does not manage (Docker, distro firewalls)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pending": {
+            "$ref": "#/components/schemas/ApplyRecord",
+            "description": "An apply waiting for confirmation"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/Policy"
+          },
+          "unavailable": {
+            "description": "Why nftables cannot be used on this host",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "policy",
+          "otherTables"
+        ],
+        "type": "object"
+      },
+      "SystemOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "composeVersion": {
+            "type": "string"
+          },
+          "dataDir": {
+            "type": "string"
+          },
+          "dockerError": {
+            "type": "string"
+          },
+          "network": {
+            "description": "The shared network exposed services join",
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "network",
+          "dataDir"
+        ],
+        "type": "object"
+      },
+      "UpdateStackInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "compose": {
+            "maxLength": 1048576,
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "env": {
+            "maxLength": 1048576,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ValidateOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "description": "Problems that do not stop a deploy, such as unset variables",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "valid",
+          "warnings"
+        ],
+        "type": "object"
+      },
+      "WriteFileInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 1048576,
+            "type": "string"
+          },
+          "create": {
+            "description": "Refuse if the file exists",
+            "type": "boolean"
+          },
+          "mode": {
+            "description": "Defaults to 0644, or what the file already has",
+            "enum": [
+              "0644",
+              "0600",
+              "0755"
+            ],
+            "type": "string"
+          },
+          "owner": {
+            "description": "uid:gid; needs root",
+            "pattern": "^[0-9]{1,10}:[0-9]{1,10}$",
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Manage a root docker compose stack and the independent stacks that join it.",
+    "title": "Komposer API",
+    "version": "0.1.0-dev"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/backups": {
+      "get": {
+        "operationId": "get-backups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Backup settings and status",
+        "tags": [
+          "Backups"
+        ]
+      }
+    },
+    "/api/backups/connect": {
+      "post": {
+        "operationId": "connect-backups",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupConnectInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connection"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Test the saved repository settings",
+        "tags": [
+          "Backups"
+        ]
+      }
+    },
+    "/api/backups/coverage": {
+      "get": {
+        "operationId": "get-backup-coverage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupCoverageOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "What is backed up, and what is not",
+        "tags": [
+          "Backups"
+        ]
+      }
+    },
+    "/api/backups/runs": {
+      "get": {
+        "operationId": "list-backup-runs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupRunsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Recent backups",
+        "tags": [
+          "Backups"
+        ]
+      },
+      "post": {
+        "operationId": "start-backup",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupRun"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Back up now",
+        "tags": [
+          "Backups"
+        ]
+      }
+    },
+    "/api/backups/settings": {
+      "put": {
+        "operationId": "put-backup-settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupSettingsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Save backup settings",
+        "tags": [
+          "Backups"
+        ]
+      }
+    },
+    "/api/firewall": {
+      "get": {
+        "operationId": "get-firewall",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Firewall policy and status",
+        "tags": [
+          "Firewall"
+        ]
+      }
+    },
+    "/api/firewall/apply": {
+      "post": {
+        "description": "The rules go live immediately and are rolled back automatically unless confirmed within the policy's confirmSeconds.",
+        "operationId": "apply-firewall",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirewallApplyInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyRecord"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Apply the draft as a trial",
+        "tags": [
+          "Firewall"
+        ]
+      }
+    },
+    "/api/firewall/confirm": {
+      "post": {
+        "operationId": "confirm-firewall",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyRecord"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Keep the rules from the pending apply",
+        "tags": [
+          "Firewall"
+        ]
+      }
+    },
+    "/api/firewall/history": {
+      "get": {
+        "operationId": "get-firewall-history",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirewallHistoryOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Recent applies, confirmations and rollbacks",
+        "tags": [
+          "Firewall"
+        ]
+      }
+    },
+    "/api/firewall/live": {
+      "get": {
+        "operationId": "get-firewall-live",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirewallLiveOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "komposer's table as loaded in the kernel",
+        "tags": [
+          "Firewall"
+        ]
+      }
+    },
+    "/api/firewall/policy": {
+      "put": {
+        "description": "Nothing changes on the host until you apply.",
+        "operationId": "put-firewall-policy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Policy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Save the draft policy",
+        "tags": [
+          "Firewall"
+        ]
+      }
+    },
+    "/api/firewall/preview": {
+      "post": {
+        "operationId": "preview-firewall",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Render and check the draft without applying it",
+        "tags": [
+          "Firewall"
+        ]
+      }
+    },
+    "/api/firewall/rollback": {
+      "post": {
+        "operationId": "rollback-firewall",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyRecord"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Undo the pending apply now",
+        "tags": [
+          "Firewall"
+        ]
+      }
+    },
+    "/api/operations/{id}": {
+      "get": {
+        "operationId": "get-operation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get an operation and its output",
+        "tags": [
+          "Operations"
+        ]
+      }
+    },
+    "/api/stacks": {
+      "get": {
+        "operationId": "list-stacks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListStacksOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List stacks",
+        "tags": [
+          "Stacks"
+        ]
+      },
+      "post": {
+        "operationId": "create-stack",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStackInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StackDetail"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create a stack",
+        "tags": [
+          "Stacks"
+        ]
+      }
+    },
+    "/api/stacks/{name}": {
+      "delete": {
+        "description": "Refused while the stack has containers; run `down` first.",
+        "operationId": "delete-stack",
+        "parameters": [
+          {
+            "description": "Stack name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Stack name",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a stack",
+        "tags": [
+          "Stacks"
+        ]
+      },
+      "get": {
+        "operationId": "get-stack",
+        "parameters": [
+          {
+            "description": "Stack name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Stack name",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StackDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get a stack and its files",
+        "tags": [
+          "Stacks"
+        ]
+      },
+      "put": {
+        "description": "Changes take effect on the next `up`.",
+        "operationId": "update-stack",
+        "parameters": [
+          {
+            "description": "Stack name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Stack name",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStackInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StackDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Update a stack",
+        "tags": [
+          "Stacks"
+        ]
+      }
+    },
+    "/api/stacks/{name}/actions/{action}": {
+      "post": {
+        "description": "Runs in the background; poll the returned operation.",
+        "operationId": "run-stack-action",
+        "parameters": [
+          {
+            "description": "Stack name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Stack name",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "enum": [
+                "up",
+                "down",
+                "pull",
+                "restart"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Run up, down, pull or restart",
+        "tags": [
+          "Operations"
+        ]
+      }
+    },
+    "/api/stacks/{name}/containers": {
+      "get": {
+        "operationId": "list-stack-containers",
+        "parameters": [
+          {
+            "description": "Stack name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Stack name",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainersOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "A stack's containers",
+        "tags": [
+          "Runtime"
+        ]
+      }
+    },
+    "/api/stacks/{name}/files": {
+      "delete": {
+        "operationId": "delete-stack-file",
+        "parameters": [
+          {
+            "description": "Stack name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Stack name",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Relative to the stack's folder",
+            "explode": false,
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "description": "Relative to the stack's folder",
+              "maxLength": 512,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a file or an empty folder",
+        "tags": [
+          "Files"
+        ]
+      },
+      "get": {
+        "operationId": "list-stack-files",
+        "parameters": [
+          {
+            "description": "Stack name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Stack name",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListFilesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List a stack's files and folders",
+        "tags": [
+          "Files"
+        ]
+      }
+    },
+    "/api/stacks/{name}/files/content": {
+      "get": {
+        "operationId": "read-stack-file",
+        "parameters": [
+          {
+            "description": "Stack name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Stack name",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Relative to the stack's folder",
+            "explode": false,
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "description": "Relative to the stack's folder",
+              "maxLength": 512,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read a text file",
+        "tags": [
+          "Files"
+        ]
+      },
+      "put": {
+        "description": "Creates missing parent folders.",
+        "operationId": "write-stack-file",
+        "parameters": [
+          {
+            "description": "Stack name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Stack name",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteFileInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create or replace a text file",
+        "tags": [
+          "Files"
+        ]
+      }
+    },
+    "/api/stacks/{name}/files/folders": {
+      "post": {
+        "operationId": "create-stack-folder",
+        "parameters": [
+          {
+            "description": "Stack name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Stack name",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFolderInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create a folder",
+        "tags": [
+          "Files"
+        ]
+      }
+    },
+    "/api/stacks/{name}/logs": {
+      "get": {
+        "operationId": "get-stack-logs",
+        "parameters": [
+          {
+            "description": "Stack name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Stack name",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "tail",
+            "schema": {
+              "default": 200,
+              "format": "int64",
+              "maximum": 5000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only this service's logs",
+            "explode": false,
+            "in": "query",
+            "name": "service",
+            "schema": {
+              "description": "Only this service's logs",
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Recent logs for a stack",
+        "tags": [
+          "Runtime"
+        ]
+      }
+    },
+    "/api/stacks/{name}/operations": {
+      "get": {
+        "operationId": "list-stack-operations",
+        "parameters": [
+          {
+            "description": "Stack name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Stack name",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "format": "int64",
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListOperationsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Recent operations on a stack",
+        "tags": [
+          "Operations"
+        ]
+      }
+    },
+    "/api/stacks/{name}/validate": {
+      "post": {
+        "operationId": "validate-stack",
+        "parameters": [
+          {
+            "description": "Stack name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Stack name",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Validate a stack's compose file with docker compose",
+        "tags": [
+          "Stacks"
+        ]
+      }
+    },
+    "/api/system": {
+      "get": {
+        "operationId": "get-system",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Komposer and docker status",
+        "tags": [
+          "System"
+        ]
+      }
+    }
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ]
+}
