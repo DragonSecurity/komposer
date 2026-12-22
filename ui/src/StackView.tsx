@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, problem, type Action, type Operation, type StackDetail } from './api/client'
 import { go, usePoll } from './hooks'
 import { StackFiles } from './StackFiles'
@@ -23,6 +23,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
+// xterm is only downloaded when a console opens.
+const ConsolePanel = lazy(() => import('./Console'))
+
 type Tab = 'compose' | 'env' | 'files' | 'containers' | 'logs' | 'history'
 
 const TABS: { id: Tab; label: string }[] = [
@@ -45,6 +48,7 @@ export function StackView({ name, onChanged }: { name: string; onChanged: () => 
   const [tab, setTab] = useState<Tab>('compose')
   const [opId, setOpId] = useState<number>()
   const [actionError, setActionError] = useState<string>()
+  const [consoleFor, setConsoleFor] = useState<{ container: string; service: string }>()
 
   const stack = usePoll(
     async () => {
@@ -146,6 +150,18 @@ export function StackView({ name, onChanged }: { name: string; onChanged: () => 
         <OperationPanel id={opId} onClose={() => setOpId(undefined)} onFinished={onChanged} />
       )}
 
+      {consoleFor && (
+        <Suspense fallback={<div aria-busy="true" className="mb-4 h-12" />}>
+          <ConsolePanel
+            key={consoleFor.container}
+            stack={name}
+            container={consoleFor.container}
+            service={consoleFor.service}
+            onClose={() => setConsoleFor(undefined)}
+          />
+        </Suspense>
+      )}
+
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="mt-8 gap-0">
         <TabsList variant="line" className="h-auto w-full justify-start gap-4 overflow-x-auto border-b p-0 pb-1 -ml-1">
           {TABS.map((t) => (
@@ -164,7 +180,7 @@ export function StackView({ name, onChanged }: { name: string; onChanged: () => 
           <StackFiles name={name} />
         </TabsContent>
         <TabsContent value="containers" className="pt-5">
-          <Containers name={name} />
+          <Containers name={name} consoleOpen={!!consoleFor} onConsole={setConsoleFor} />
         </TabsContent>
         <TabsContent value="logs" className="pt-5">
           <Logs name={name} />
@@ -275,7 +291,12 @@ function FileEditor(props: {
   )
 }
 
-function Containers({ name }: { name: string }) {
+function Containers(props: {
+  name: string
+  consoleOpen: boolean
+  onConsole: (c: { container: string; service: string }) => void
+}) {
+  const { name } = props
   const { data, error } = usePoll(
     async () => {
       const r = await api.GET('/api/stacks/{name}/containers', { params: { path: { name } } })
@@ -296,6 +317,9 @@ function Containers({ name }: { name: string }) {
           <TableHead>State</TableHead>
           <TableHead>Image</TableHead>
           <TableHead>Ports</TableHead>
+          <TableHead>
+            <span className="sr-only">Console</span>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -317,6 +341,19 @@ function Containers({ name }: { name: string }) {
                   {p.publishedPort}→{p.targetPort}/{p.protocol}
                 </code>
               ))}
+            </TableCell>
+            <TableCell className="text-right">
+              {c.state === 'running' && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={props.consoleOpen}
+                  title={props.consoleOpen ? 'Close the open console first' : `Open a terminal in ${c.name}`}
+                  onClick={() => props.onConsole({ container: c.name, service: c.service })}
+                >
+                  Console
+                </Button>
+              )}
             </TableCell>
           </TableRow>
         ))}

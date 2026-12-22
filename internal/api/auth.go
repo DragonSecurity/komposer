@@ -21,7 +21,9 @@ import (
 func RequireToken(token string, next http.Handler) http.Handler {
 	want := []byte(token)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasPrefix(r.URL.Path, "/api/") || publicPath(r.URL.Path) {
+		// The console WebSocket authenticates with a ticket, minted with the
+		// token, since browsers cannot set this header on a WebSocket.
+		if !strings.HasPrefix(r.URL.Path, "/api/") || publicPath(r.URL.Path) || r.URL.Path == ConsolePath {
 			next.ServeHTTP(w, r)
 			return
 		}
