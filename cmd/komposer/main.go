@@ -41,6 +41,8 @@ func main() {
 		err = install(os.Args[2:])
 	case "uninstall":
 		err = uninstall(os.Args[2:])
+	case "restore":
+		err = restoreCmd(os.Args[2:])
 	default:
 		if err = run(os.Args[1:]); err != nil {
 			slog.Error("komposer stopped", "err", err)
@@ -99,7 +101,7 @@ func run(argv []string) error {
 	fs := flag.NewFlagSet("komposer", flag.ExitOnError)
 	cfg.register(fs, "./data")
 	fs.Usage = func() {
-		fmt.Fprintf(fs.Output(), "Usage: komposer [flags]          run the server\n       komposer install [flags]  install as a systemd service (run as root)\n       komposer uninstall        remove the systemd service\n       komposer openapi          print the OpenAPI document\n\nFlags:\n")
+		fmt.Fprintf(fs.Output(), "Usage: komposer [flags]          run the server\n       komposer install [flags]  install as a systemd service (run as root)\n       komposer uninstall        remove the systemd service\n       komposer restore -check   check that a backup could rebuild this host\n       komposer openapi          print the OpenAPI document\n\nFlags:\n")
 		fs.PrintDefaults()
 	}
 	_ = fs.Parse(argv)
@@ -167,7 +169,10 @@ func run(argv []string) error {
 	}
 	// Unlike operations, a backup stops at once on shutdown: it can run long,
 	// and the next one starts over anyway.
-	bk, err := backup.New(ctx, backup.Config{DB: db, Source: svc, Docker: *dockerBin, DataDir: abs, Dir: backupDir})
+	bk, err := backup.New(ctx, backup.Config{
+		DB: db, Source: svc, Docker: *dockerBin, DataDir: abs, Dir: backupDir, Version: api.Version,
+		Server: backup.ServerSettings{Listen: *listen, Data: abs, Network: *network},
+	})
 	if err != nil {
 		return err
 	}

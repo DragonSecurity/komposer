@@ -174,7 +174,14 @@ function CoverageTable({ stacks }: { stacks: BackupCoverage[] }) {
                       Folder <code>{p === '.' ? './' : `./${p}`}</code>
                     </div>
                   ))}
-                {!s.uncovered?.length && !s.skipped?.length && !s.error && <span className="text-muted-foreground">Nothing</span>}
+                {s.hostFiles?.map((h) => (
+                  <div key={h.service + h.target} className="text-partial">
+                    From the host: <code>{h.source}</code>
+                  </div>
+                ))}
+                {!s.uncovered?.length && !s.skipped?.length && !s.hostFiles?.length && !s.error && (
+                  <span className="text-muted-foreground">Nothing</span>
+                )}
               </TableCell>
             </TableRow>
           ))}
@@ -183,6 +190,10 @@ function CoverageTable({ stacks }: { stacks: BackupCoverage[] }) {
       <Hint>
         Live data can’t be copied safely while it’s in use. Add an export under <code>x-komposer.backup</code> in the
         stack’s compose file. If a folder only holds configuration, mount it <code>:ro</code> and it will be copied.
+      </Hint>
+      <Hint>
+        Files from the host, such as an unseal key, are never backed up. Keep your own copy of any you made somewhere
+        other than this host: without them, <code>komposer restore -check</code> reports that a restore cannot finish.
       </Hint>
     </>
   )

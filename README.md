@@ -151,6 +151,18 @@ Write variables as `$$NAME`. `env: [NAME]` passes an export variables from
 `.env`. No deploy is needed: the next backup uses it. If an export fails, its
 previous copy is kept and the rest still uploads, but the backup counts as failed.
 
+For a future `komposer restore`, an export can also say how to load it back:
+`restore` reads the export on stdin, once `ready` succeeds. Both run like
+`command`:
+
+```yaml
+      ready: pg_isready -h 127.0.0.1
+      restore: pg_restore -U $$POSTGRES_USER -d $$POSTGRES_DB --clean --if-exists --no-owner
+```
+
+**Files from the host**, such as an unseal key, are never backed up. The
+Backups page lists every one a stack mounts. Keep your own copy of those you made.
+
 **The bucket.** Turn on versioning, and add a lifecycle rule that deletes
 noncurrent versions after 30 days. The key needs the following and nothing
 more; without `s3:DeleteObjectVersion`, a hacked host can't destroy your
@@ -164,7 +176,17 @@ too, and add the same lifecycle rule there.
 ]}
 ```
 
-**Restoring:** `docs/restore.md`. Design notes: `docs/specs/2026-12-08-spec-backups.md`.
+**Checking a backup:** `sudo komposer restore -check` fetches the latest backup
+into a temporary folder, and reports whether it could rebuild the host: missing
+exports, exports older than the backup, archives that cannot be unpacked, and
+files from the host that are not here. It changes nothing, and also runs while a
+backup is in progress. It uses the backup settings saved in the data folder, or
+`RESTIC_*` and `AWS_*` variables, or asks. `-snapshot ID` checks an older backup.
+The copy needs room for the whole backup plus 1 GiB, and `/tmp` is often in
+memory: on a host with large backups, point `-temp` at a folder on disk.
+
+**Restoring:** `docs/restore.md`. Design notes: `docs/specs/2026-12-08-spec-backups.md`
+and `docs/specs/2026-12-15-spec-restore.md`.
 
 ## API
 

@@ -7,6 +7,7 @@ package backup
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -87,6 +88,31 @@ type Config struct {
 	Docker  string
 	DataDir string
 	Dir     string // exports go here
+	// Server and Version are written into every backup's manifest.
+	Server  ServerSettings
+	Version string
+}
+
+// ManifestFormat is the version of the backup layout this komposer writes.
+// A restore refuses a backup with a newer one.
+const ManifestFormat = 1
+
+// ManifestPath is where the manifest is, relative to the backup folder.
+const ManifestPath = "komposer/manifest.json"
+
+// ServerSettings are the flags komposer ran with, which a restore needs.
+type ServerSettings struct {
+	Listen  string `json:"listen"`
+	Data    string `json:"data"`
+	Network string `json:"network"`
+}
+
+// Manifest describes a backup.
+type Manifest struct {
+	Format  int       `json:"format"`
+	Version string    `json:"version"`
+	Time    time.Time `json:"time"`
+	ServerSettings
 }
 
 // Service runs backups.
@@ -273,6 +299,14 @@ func (s *Service) export(run *BackupRun) bool {
 			return s.cfg.DB.WithContext(ctx).Exec("VACUUM INTO ?", path).Error
 		})
 	})
+	ok = s.step(run, time.Minute, "Manifest", func(ctx context.Context, st *BackupStep) error {
+		m := Manifest{Format: ManifestFormat, Version: s.cfg.Version, Time: s.now().UTC(), ServerSettings: s.cfg.Server}
+		b, err := json.MarshalIndent(m, "", "  ")
+		if err != nil {
+			return err
+		}
+		return s.write(ManifestPath, st, func(w io.Writer, _ string) error { _, err := w.Write(b); return err })
+	}) && ok
 	var names []string
 	ok = s.step(run, time.Minute, "List stacks", func(ctx context.Context, _ *BackupStep) (err error) {
 		names, err = s.cfg.Source.StackNames(ctx)

@@ -7,7 +7,9 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -29,6 +31,11 @@ type Export struct {
 	// Env names variables from the stack's .env that only the export gets, so
 	// a backup credential need not be in the service's own environment.
 	Env []string `yaml:"env"`
+	// Restore loads the export back, reading it on stdin. Ready succeeds once
+	// Restore can run. Both run like Command, and only `komposer restore`
+	// uses them.
+	Restore string `yaml:"restore"`
+	Ready   string `yaml:"ready"`
 }
 
 var (
@@ -53,6 +60,8 @@ func checkExports(exports []Export) error {
 			return fmt.Errorf("backup %s: service is required", e.Name)
 		case strings.TrimSpace(e.Command) == "":
 			return fmt.Errorf("backup %s: command is required", e.Name)
+		case strings.TrimSpace(e.Ready) != "" && strings.TrimSpace(e.Restore) == "":
+			return fmt.Errorf("backup %s: ready is only used with restore", e.Name)
 		}
 		for _, v := range e.Env {
 			if !envNameRe.MatchString(v) {
@@ -60,7 +69,9 @@ func checkExports(exports []Export) error {
 			}
 		}
 		seen[key] = true
-		e.Command = strings.ReplaceAll(e.Command, "$$", "$")
+		for _, c := range []*string{&e.Command, &e.Restore, &e.Ready} {
+			*c = strings.ReplaceAll(*c, "$$", "$")
+		}
 	}
 	return nil
 }
@@ -88,6 +99,40 @@ func DataMounts(normalized []byte) ([]Mount, error) {
 			out = append(out, Mount{Service: name, Source: v.Source, Target: v.Target, Bind: v.Type == "bind"})
 		}
 	}
+	return out, nil
+}
+
+// HostPath is a file or folder that a service mounts from the host, from
+// outside its stack's folder. Backups do not include it.
+type HostPath struct {
+	Service string
+	Source  string
+	Target  string
+}
+
+// HostPaths lists the bind mounts in a normalized project whose source is
+// outside dir. Sockets are left out: the host provides them, not the operator.
+func HostPaths(normalized []byte, dir string) ([]HostPath, error) {
+	var p normalizedProject
+	if err := json.Unmarshal(normalized, &p); err != nil {
+		return nil, fmt.Errorf("decode normalized compose config: %w", err)
+	}
+	var out []HostPath
+	for name, s := range p.Services {
+		for _, v := range s.Volumes {
+			if v.Type != "bind" || v.Source == "" || strings.HasSuffix(v.Source, ".sock") {
+				continue
+			}
+			if rel, err := filepath.Rel(dir, v.Source); err == nil && (rel == "." || filepath.IsLocal(rel)) {
+				continue
+			}
+			out = append(out, HostPath{Service: name, Source: v.Source, Target: v.Target})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		return a.Service+"\x00"+a.Target < b.Service+"\x00"+b.Target
+	})
 	return out, nil
 }
 

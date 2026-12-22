@@ -5,6 +5,18 @@ repository address, the storage keys, the encryption password, and OpenBao's
 `unseal.key`. This procedure was rehearsed by wiping a host and restoring
 Postgres 18 and OpenBao 2.7.3 (static seal).
 
+## 0. Check the backup first
+
+Do this on the live host now and then, and on a new host before you start:
+
+```sh
+sudo komposer restore -check
+```
+
+On a new host it asks for the repository, keys and password. It lists the
+files from the host the stacks need, such as `unseal.key`. Put any it reports
+as missing back before you go on.
+
 ## 1. Fetch the backup
 
 ```sh

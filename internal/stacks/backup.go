@@ -19,6 +19,9 @@ type BackupPlan struct {
 	Skipped []string
 	// Uncovered is data in services that have no export.
 	Uncovered []compose.Mount
+	// HostPaths are files and folders mounted from outside the stack's
+	// folder, such as a key. They are not backed up.
+	HostPaths []compose.HostPath
 }
 
 // StackNames lists every stack, root first.
@@ -50,7 +53,11 @@ func (s *Service) BackupPlan(ctx context.Context, name string) (BackupPlan, erro
 	if err != nil {
 		return BackupPlan{}, err
 	}
-	return backupPlan(dir, ext.Backup, mounts), nil
+	p := backupPlan(dir, ext.Backup, mounts)
+	if p.HostPaths, err = compose.HostPaths(normalized, dir); err != nil {
+		return BackupPlan{}, err
+	}
+	return p, nil
 }
 
 func backupPlan(dir string, exports []compose.Export, mounts []compose.Mount) BackupPlan {

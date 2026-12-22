@@ -43,7 +43,14 @@ type BackupCoverage struct {
 	Exports   []BackupExport    `json:"exports"`
 	Uncovered []BackupUncovered `json:"uncovered" doc:"Data in services that have no export"`
 	Skipped   []string          `json:"skipped" doc:"Paths in the stack's folder that are not copied, because containers can write to them"`
+	HostFiles []BackupHostFile  `json:"hostFiles" doc:"Files and folders mounted from outside the stack's folder, such as a key. They are not backed up"`
 	Error     string            `json:"error,omitempty"`
+}
+
+type BackupHostFile struct {
+	Service string `json:"service"`
+	Source  string `json:"source" doc:"Path on the host"`
+	Target  string `json:"target"`
 }
 
 type BackupExport struct {
@@ -172,7 +179,7 @@ func RegisterBackups(api huma.API, bk *backup.Service) {
 		out := &backupCoverageOutput{}
 		out.Body.Stacks = []BackupCoverage{}
 		for _, c := range cs {
-			v := BackupCoverage{Stack: c.Stack, Exports: []BackupExport{}, Uncovered: []BackupUncovered{}, Skipped: []string{}}
+			v := BackupCoverage{Stack: c.Stack, Exports: []BackupExport{}, Uncovered: []BackupUncovered{}, Skipped: []string{}, HostFiles: []BackupHostFile{}}
 			if c.Err != nil {
 				v.Error = c.Err.Error()
 			}
@@ -183,6 +190,9 @@ func RegisterBackups(api huma.API, bk *backup.Service) {
 				v.Uncovered = append(v.Uncovered, BackupUncovered{Service: m.Service, Source: m.Source, Target: m.Target})
 			}
 			v.Skipped = append(v.Skipped, c.Plan.Skipped...)
+			for _, h := range c.Plan.HostPaths {
+				v.HostFiles = append(v.HostFiles, BackupHostFile{Service: h.Service, Source: h.Source, Target: h.Target})
+			}
 			out.Body.Stacks = append(out.Body.Stacks, v)
 		}
 		return out, nil
