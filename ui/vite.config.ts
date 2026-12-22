@@ -15,7 +15,8 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': 'http://127.0.0.1:8080',
+      // ws: the console is a WebSocket under /api.
+      '/api': { target: 'http://127.0.0.1:8080', ws: true },
     },
   },
 })

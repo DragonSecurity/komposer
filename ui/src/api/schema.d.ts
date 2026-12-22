@@ -312,6 +312,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stacks/{name}/console": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get a ticket to open a console in a container
+         * @description Checks that the container belongs to the stack and is running, and returns a ticket for one WebSocket connection to /api/console within 30 seconds. Closing the console ends every process started in it.
+         */
+        post: operations["create-console"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stacks/{name}/containers": {
         parameters: {
             query?: never;
@@ -601,6 +621,26 @@ export interface components {
              * @enum {string}
              */
             status: "ready" | "missing";
+        };
+        ConsoleInputBody: {
+            /** Format: int64 */
+            cols: number;
+            /** @description Runs in place of the shell, through the container's sh -c. Empty opens bash if the container has it, else sh. */
+            command?: string;
+            /** @description Container name, as listed by list-stack-containers */
+            container: string;
+            /** Format: int64 */
+            rows: number;
+        };
+        ConsoleOutputBody: {
+            /** @description False when the container has no sh, so komposer cannot stop the command when the console closes */
+            cleanup: boolean;
+            /** Format: date-time */
+            expiresAt: string;
+            /** @description bash or sh; empty when the container has no shell */
+            shell?: string;
+            /** @description Offer it as the WebSocket subprotocol ticket.<ticket>, beside komposer-console, when connecting to /api/console. Good for one connection. */
+            ticket: string;
         };
         Container: {
             health: string;
@@ -1506,6 +1546,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Operation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-console": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Stack name */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOutputBody"];
                 };
             };
             /** @description Error */

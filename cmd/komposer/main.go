@@ -22,6 +22,7 @@ import (
 	"github.com/DragonSecurity/komposer/internal/api"
 	"github.com/DragonSecurity/komposer/internal/backup"
 	"github.com/DragonSecurity/komposer/internal/compose"
+	"github.com/DragonSecurity/komposer/internal/console"
 	"github.com/DragonSecurity/komposer/internal/firewall"
 	"github.com/DragonSecurity/komposer/internal/stacks"
 	"github.com/DragonSecurity/komposer/internal/store"
@@ -84,6 +85,7 @@ func dumpOpenAPI() error {
 	api.RegisterFiles(humaAPI, nil)
 	api.RegisterFirewall(humaAPI, nil)
 	api.RegisterBackups(humaAPI, nil)
+	api.RegisterConsole(humaAPI, nil)
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
 	return enc.Encode(humaAPI.OpenAPI())
@@ -184,6 +186,9 @@ func run(argv []string) error {
 	api.RegisterFiles(humaAPI, svc)
 	api.RegisterFirewall(humaAPI, fw)
 	api.RegisterBackups(humaAPI, bk)
+	consoles := console.New(console.Config{Docker: runner, Containers: svc.Containers})
+	api.RegisterConsole(humaAPI, consoles)
+	mux.Handle("GET "+api.ConsolePath, api.ConsoleHandler(consoles))
 	mux.Handle("/", web.Handler())
 
 	srv := &http.Server{
@@ -207,6 +212,11 @@ func run(argv []string) error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(shutdownCtx)
+	// Shutdown does not track WebSocket connections: close the consoles,
+	// ending what each started, so none is left running in a container.
+	if err := consoles.CloseAll(shutdownCtx); err != nil {
+		slog.Warn("consoles did not all close in time", "err", err)
+	}
 	// A trial can no longer be confirmed once the API is gone: undo it now
 	// rather than leave unconfirmed rules live until the next start.
 	if rec, err := fw.Rollback(shutdownCtx, ""); err == nil {

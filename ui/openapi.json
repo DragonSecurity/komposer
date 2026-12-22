@@ -477,6 +477,66 @@
         ],
         "type": "object"
       },
+      "ConsoleInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "cols": {
+            "format": "int64",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "command": {
+            "description": "Runs in place of the shell, through the container's sh -c. Empty opens bash if the container has it, else sh.",
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "container": {
+            "description": "Container name, as listed by list-stack-containers",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,254}$",
+            "type": "string"
+          },
+          "rows": {
+            "format": "int64",
+            "maximum": 500,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "container",
+          "cols",
+          "rows"
+        ],
+        "type": "object"
+      },
+      "ConsoleOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "cleanup": {
+            "description": "False when the container has no sh, so komposer cannot stop the command when the console closes",
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "shell": {
+            "description": "bash or sh; empty when the container has no shell",
+            "type": "string"
+          },
+          "ticket": {
+            "description": "Offer it as the WebSocket subprotocol ticket.\u003cticket\u003e, beside komposer-console, when connecting to /api/console. Good for one connection.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "expiresAt",
+          "cleanup"
+        ],
+        "type": "object"
+      },
       "Container": {
         "additionalProperties": false,
         "properties": {
@@ -2064,6 +2124,61 @@
         "summary": "Run up, down, pull or restart",
         "tags": [
           "Operations"
+        ]
+      }
+    },
+    "/api/stacks/{name}/console": {
+      "post": {
+        "description": "Checks that the container belongs to the stack and is running, and returns a ticket for one WebSocket connection to /api/console within 30 seconds. Closing the console ends every process started in it.",
+        "operationId": "create-console",
+        "parameters": [
+          {
+            "description": "Stack name",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Stack name",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsoleInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get a ticket to open a console in a container",
+        "tags": [
+          "Runtime"
         ]
       }
     },

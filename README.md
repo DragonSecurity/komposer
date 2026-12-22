@@ -204,6 +204,8 @@ and `docs/specs/2026-12-15-spec-restore.md`.
 | GET | `/api/stacks/{name}/operations` | history |
 | GET | `/api/stacks/{name}/containers` | `docker compose ps` |
 | GET | `/api/stacks/{name}/logs?tail=&service=` | recent logs |
+| POST | `/api/stacks/{name}/console` | a ticket for one console connection (see Console) |
+| GET | `/api/console` | the console WebSocket; takes a ticket, not the token |
 | GET/DELETE | `/api/stacks/{name}/files` | list; delete one file or empty folder (`?path=`) |
 | GET/PUT | `/api/stacks/{name}/files/content` | read, or create/replace, a text file |
 | POST | `/api/stacks/{name}/files/folders` | create a folder |
@@ -232,6 +234,31 @@ compose file to mount by relative path. Set an owner (`uid:gid`) when the
 container is not root and has to write there. All access is confined to the
 stack's folder, even through symlinks a container plants in it. Design notes:
 `docs/specs/2026-12-08-spec-stack-files.md`.
+
+### Console
+
+Each running container on the Containers tab has a **Console** button, which
+opens a terminal in it, like `docker exec -it`.
+
+- **Leave the command empty** for `bash`, or `sh` when the container has no
+  `bash`.
+- **Or give a command**, which runs through the container's own `sh -c`, so
+  its variables expand: `psql -U "$POSTGRES_USER" "$POSTGRES_DB"`,
+  `./app migrate`.
+- **A container with no `sh`** (distroless, for example) can only run a
+  command. komposer can't stop that command when you close the console, so it
+  runs until it ends.
+
+Closing the console ends everything started in it, background jobs included.
+That covers the Close button, closing the tab and a dropped connection. A
+console closes after 30 minutes without input, and at most 5 can be open at
+once. komposer logs each open and close with the program's name, never its
+arguments or anything typed.
+
+**Through a proxy:** the browser connects to `/api/console` over a WebSocket.
+Traefik passes WebSockets through as they are. A proxy that rewrites `Host`
+breaks the console, because komposer refuses connections whose `Origin`
+doesn't match. Design notes: `docs/specs/2026-12-22-spec-console.md`.
 
 Validate and `up` also report compose warnings (such as an unset variable
 silently becoming empty), and refuse a stack whose Traefik router, service or
