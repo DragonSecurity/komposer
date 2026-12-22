@@ -5,6 +5,7 @@ go 1.27.5
 require (
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/glebarez/sqlite v1.11.0
+	golang.org/x/term v0.49.0
 	gopkg.in/yaml.v3 v3.0.1
 	gorm.io/gorm v1.31.3-0.20260914162115-b3d3bf219f02
 )

@@ -2,6 +2,7 @@ package backup
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -52,7 +53,8 @@ func setup(t *testing.T) (*Service, *fakeSource, *fakeRepo) {
 		t.Fatal(err)
 	}
 	src, repo := &fakeSource{out: "good"}, &fakeRepo{fail: map[string]error{}}
-	s, err := New(context.Background(), Config{DB: db, Source: src, DataDir: data, Dir: filepath.Join(t.TempDir(), "backups")})
+	s, err := New(context.Background(), Config{DB: db, Source: src, DataDir: data, Dir: filepath.Join(t.TempDir(), "backups"),
+		Server: ServerSettings{Listen: "172.17.0.1:8080", Data: "/var/lib/komposer", Network: "komposer"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,6 +95,13 @@ func TestRun(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(filepath.Join(s.cfg.Dir, "komposer", "komposer.db")); !strings.HasPrefix(string(b), "SQLite format 3") {
 		t.Error("the database copy is not a database")
+	}
+	var m Manifest
+	if b, err := os.ReadFile(filepath.Join(s.cfg.Dir, ManifestPath)); err != nil || json.Unmarshal(b, &m) != nil {
+		t.Fatalf("manifest: %s, %v", b, err)
+	}
+	if m.Format != ManifestFormat || m.Listen != "172.17.0.1:8080" || m.Data != "/var/lib/komposer" || m.Time.IsZero() {
+		t.Errorf("manifest: %+v", m)
 	}
 
 	// A failed or empty export fails the run but keeps the last good copy,
@@ -191,5 +200,39 @@ func TestConnectOnlyCreatesWhenAsked(t *testing.T) {
 	repo.fail["cat"], repo.ran = &resticError{code: exitWrongPassword}, nil
 	if _, err := s.Connect(context.Background(), true); err == nil || len(repo.ran) != 1 {
 		t.Fatal("created over a repository it could not open")
+	}
+}
+
+func TestPickSnapshot(t *testing.T) {
+	at := func(d int) time.Time { return time.Date(2026, 12, d, 2, 30, 0, 0, time.UTC) }
+	all := []Snapshot{{"aa11", at(20)}, {"ab22", at(21)}, {"cc33", at(19)}}
+	for id, want := range map[string]string{"latest": "ab22", "": "ab22", "cc": "cc33", "aa11": "aa11"} {
+		if got, err := pickSnapshot(all, id); err != nil || got.ID != want {
+			t.Errorf("%q: got %v, %v; want %s", id, got.ID, err, want)
+		}
+	}
+	for _, id := range []string{"a", "zz"} {
+		if _, err := pickSnapshot(all, id); err == nil {
+			t.Errorf("%q: picked one", id)
+		}
+	}
+	if _, err := pickSnapshot(nil, "latest"); err == nil {
+		t.Error("picked from nothing")
+	}
+}
+
+func TestUsable(t *testing.T) {
+	if err := good().Usable(); err != nil {
+		t.Error(err)
+	}
+	st := good()
+	st.Repository = "/local/path"
+	if st.Usable() == nil {
+		t.Error("accepted a repository that is not s3:https://")
+	}
+	st = good()
+	st.Password = ""
+	if st.Usable() == nil {
+		t.Error("accepted no password")
 	}
 }

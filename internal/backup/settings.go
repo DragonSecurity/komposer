@@ -83,21 +83,40 @@ func (s Settings) validate() error {
 	return nil
 }
 
-func (s *Service) settingsPath() string { return filepath.Join(s.cfg.DataDir, "backup.json") }
+// Usable reports whether the settings are enough to reach a repository.
+func (s Settings) Usable() error {
+	c := defaultSettings()
+	c.Repository, c.Region = strings.TrimRight(strings.TrimSpace(s.Repository), "/"), s.Region
+	c.AccessKeyID, c.SecretAccessKey, c.Password = s.AccessKeyID, s.SecretAccessKey, s.Password
+	if err := c.connectable(); err != nil {
+		return err
+	}
+	return c.validate()
+}
+
+func settingsPath(dataDir string) string { return filepath.Join(dataDir, "backup.json") }
+
+func (s *Service) settingsPath() string { return settingsPath(s.cfg.DataDir) }
 
 func (s *Service) loadSettings() (Settings, error) {
+	st, _, err := LoadSettings(s.cfg.DataDir)
+	return st, err
+}
+
+// LoadSettings reads the settings saved in dataDir, and reports whether any were.
+func LoadSettings(dataDir string) (Settings, bool, error) {
 	st := defaultSettings()
-	b, err := os.ReadFile(s.settingsPath())
+	b, err := os.ReadFile(settingsPath(dataDir))
 	if errors.Is(err, os.ErrNotExist) {
-		return st, nil
+		return st, false, nil
 	}
 	if err != nil {
-		return st, err
+		return st, false, err
 	}
 	if err := json.Unmarshal(b, &st); err != nil {
-		return st, fmt.Errorf("%s: %w", s.settingsPath(), err)
+		return st, false, fmt.Errorf("%s: %w", settingsPath(dataDir), err)
 	}
-	return st, nil
+	return st, true, nil
 }
 
 // SaveSettings stores the settings. An empty secret keeps the saved one.

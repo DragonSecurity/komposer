@@ -1,6 +1,8 @@
 # Feature spec: restore
 
-Status: proposed. Replaces most of the manual steps in `docs/restore.md`.
+Status: `restore -check`, the `ready` and `restore` fields, the manifest and the
+list of host files are built. The restore itself is proposed. It will replace
+most of the manual steps in `docs/restore.md`.
 
 ## Requirement
 

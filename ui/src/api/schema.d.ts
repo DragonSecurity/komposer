@@ -484,6 +484,8 @@ export interface components {
         BackupCoverage: {
             error?: string;
             exports: components["schemas"]["BackupExport"][];
+            /** @description Files and folders mounted from outside the stack's folder, such as a key. They are not backed up */
+            hostFiles: components["schemas"]["BackupHostFile"][];
             /** @description Paths in the stack's folder that are not copied, because containers can write to them */
             skipped: string[];
             stack: string;
@@ -496,6 +498,12 @@ export interface components {
         BackupExport: {
             name: string;
             service: string;
+        };
+        BackupHostFile: {
+            service: string;
+            /** @description Path on the host */
+            source: string;
+            target: string;
         };
         BackupRun: {
             /** Format: date-time */
