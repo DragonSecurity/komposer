@@ -16,12 +16,15 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 )
 
-// Runner executes docker and docker compose commands.
+// Runner executes docker and docker compose commands. Use it by pointer.
 type Runner struct {
 	// Docker is the docker binary, "docker" by default.
 	Docker string
+
+	netMu sync.Mutex // serialises EnsureNetwork
 }
 
 // Target identifies one compose project on disk.
@@ -109,11 +112,24 @@ func (r *Runner) Version(ctx context.Context) (string, error) {
 }
 
 // EnsureNetwork creates the named bridge network if it does not exist.
+//
+// Two stacks starting at once used to race here: both found the network
+// missing, both created it, and the second `up` failed with "already
+// exists". Calls are serialised within komposer, and a create that fails
+// because something else made the network meanwhile counts as success.
 func (r *Runner) EnsureNetwork(ctx context.Context, name string) error {
+	r.netMu.Lock()
+	defer r.netMu.Unlock()
 	if _, err := r.output(ctx, "network", "inspect", name); err == nil {
 		return nil
 	}
 	_, err := r.output(ctx, "network", "create", "--label", "dev.komposer.managed=true", name)
+	if err == nil {
+		return nil
+	}
+	if _, ierr := r.output(ctx, "network", "inspect", name); ierr == nil {
+		return nil
+	}
 	return err
 }
 
